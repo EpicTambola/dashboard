@@ -19,13 +19,13 @@ import cors from 'cors';
 
 export function createApp() {
   const app = express();
-  app.set(cors({
+  app.set('trust proxy', env.TRUST_PROXY);
+  app.use(cors({
     origin: env.APP_ORIGIN,
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'X-Requested-With', 'X-CSRF-Token'],
     credentials: true,
   }));
-  app.set('trust proxy', env.TRUST_PROXY);
   app.use(headers);
   app.get('/healthz', (req, res) => res.sendStatus(mongoose.connection.readyState === 1 ? 200 : 503));
 
