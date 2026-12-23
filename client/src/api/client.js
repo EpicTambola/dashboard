@@ -1,6 +1,7 @@
 async function request(method, url, body) {
   const res = await fetch(`https://internalapi.epictambola.com/api${url}`, {
     method,
+    credentials: 'include',
     headers: {
       'X-Requested-With': 'portal',
       ...(body && { 'Content-Type': 'application/json' }),
@@ -10,7 +11,6 @@ async function request(method, url, body) {
 
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
-    // An expired session sends the user back to the login screen.
     if (res.status === 401 && url !== '/auth/login') window.dispatchEvent(new Event('auth:expired'));
     throw new Error(data?.message ?? 'Request failed');
   }
@@ -24,7 +24,6 @@ export const api = {
   delete: (url) => request('DELETE', url),
 };
 
-/** PUT a file to a signed storage URL, reporting percent done. */
 export const uploadFile = (url, file, onProgress = () => {}) =>
   new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
