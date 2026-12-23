@@ -28,7 +28,6 @@ export const uploadFile = (url, file, onProgress = () => {}) =>
   new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);
-    xhr.setRequestHeader('Content-Type', file.type);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
     xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new Error('Upload failed, try again')));
     xhr.onerror = () => reject(new Error('Upload failed, check your connection'));
