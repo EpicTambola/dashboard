@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+
+/* Colours and font live here. */
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --color-cream: #faf8f3;
+  --color-panel: #ffffff;
+  --color-line: #e6e2d8;
+  --color-ink: #151515;
+  --color-muted: #6f6b62;
+}
+
+@layer base {
+  body { @apply bg-cream font-sans text-ink antialiased wrap-anywhere; }
+  h1 { @apply text-2xl font-semibold tracking-tight; }
+  h2 { @apply text-[15px] font-semibold; }
+  button, summary { @apply cursor-pointer; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-ink; }
+}
+
+@layer components {
+  .card { @apply flex flex-col gap-3 rounded-lg border border-line bg-panel p-4; }
+  /* A single surface holding rows, so lists stay calm. */
+  .list { @apply divide-y divide-line overflow-hidden rounded-lg border border-line bg-panel; }
+  .row { @apply flex flex-col gap-3 p-4; }
+  .btn { @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-ink bg-ink px-3.5 text-sm font-medium text-cream transition hover:opacity-85 disabled:cursor-wait disabled:opacity-50; }
+  .btn-outline { @apply border-line bg-panel text-ink hover:border-ink hover:opacity-100; }
+  .input { @apply min-h-10 w-full rounded-md border border-line bg-panel px-3 py-2 text-base outline-none focus:border-ink sm:text-sm; }
+  .label { @apply flex min-w-0 flex-col gap-1.5 text-sm font-medium; }
+}
