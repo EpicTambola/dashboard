@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import cors from 'cors';
 import express from 'express';
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
@@ -16,9 +17,15 @@ import { testAdminRoutes } from './modules/tests/admin.routes.js';
 import { testerRoutes } from './modules/tests/tester.routes.js';
 import { userRoutes } from './modules/users/user.routes.js';
 import { notFound } from './utils/httpError.js';
-
 export function createApp() {
+
   const app = express();
+  app.use(cors({
+    origin: env.CORS_ORIGIN,
+    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'X-Requested-With'],
+    credentials: true,
+  }));
   app.set('trust proxy', env.TRUST_PROXY);
   app.use(headers);
   app.get('/healthz', (req, res) => res.sendStatus(mongoose.connection.readyState === 1 ? 200 : 503));
