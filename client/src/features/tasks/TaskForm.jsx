@@ -8,7 +8,7 @@ export default function TaskForm({ onDone }) {
   const { user } = useAuth();
   const { data: users } = useFetch('/users');
   const { busy, error, run } = useAction();
-  const assignees = users?.filter((u) => u.active && ['admin', 'employee'].includes(u.role)) ?? [];
+  const assignees = users?.filter((u) => u.active && ['superadmin', 'admin', 'employee'].includes(u.role)) ?? [];
 
   const submit = async (e) => {
     e.preventDefault();

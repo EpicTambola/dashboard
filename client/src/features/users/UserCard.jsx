@@ -6,7 +6,7 @@ import { useAction } from '../../hooks/useAction.js';
 import AwardCertificate from '../certificates/AwardCertificate.jsx';
 import UserForm from './UserForm.jsx';
 
-export default function UserCard({ user, isSelf, onChange }) {
+export default function UserCard({ user, isSelf, canEdit, onChange }) {
   const [editing, setEditing] = useState(false);
   const { busy, error, run } = useAction();
 
@@ -31,14 +31,14 @@ export default function UserCard({ user, isSelf, onChange }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-start gap-2">
+      {canEdit && <div className="flex flex-wrap items-start gap-2">
         <button className="btn btn-outline" onClick={() => setEditing(!editing)} aria-expanded={editing}>
           <Pencil className="size-4" /> {editing ? 'Close' : 'Edit'}
         </button>
         {!isSelf && (
           <button className="btn btn-outline" disabled={busy} onClick={toggle}>{user.active ? 'Disable' : 'Enable'}</button>
         )}
-      </div>
+      </div>}
       <AwardCertificate userId={user.id} />
 
       {editing && <UserForm user={user} onDone={() => { setEditing(false); onChange(); }} onCancel={() => setEditing(false)} />}

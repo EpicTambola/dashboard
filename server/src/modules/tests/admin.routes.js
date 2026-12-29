@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { MAX_TEST_DAYS, TEST_TYPES } from '../../config/constants.js';
-import { removeObject, signDownload } from '../../config/s3.js';
+import { signDownload } from '../../config/s3.js';
 import { can } from '../../middleware/auth.js';
 import { body, checkId, objectId } from '../../middleware/validate.js';
 import { addDays, dateString, dayNumber } from '../../utils/dates.js';
@@ -91,7 +91,7 @@ async function findSubmission(id) {
   return submission;
 }
 
-/** For testers who sent the video another way, or whose upload failed. */
+/** For testers who sent screenshots another way, or whose upload failed. */
 testAdminRoutes.post('/assignments/:id/days/:day', async (req, res) => {
   const assignment = await Assignment.findById(req.params.id).populate('test');
   if (!assignment?.test) throw notFound('Assignment');
@@ -119,23 +119,21 @@ testAdminRoutes.delete('/submissions/:id/mark', async (req, res) => {
   res.status(204).end();
 });
 
-testAdminRoutes.get('/submissions/:id/video', async (req, res) => {
-  const { videoKey, day, tester } = await findSubmission(req.params.id);
-  if (!videoKey) throw notFound('Video');
-  const name = `day${day}-${tester}.mp4`;
-  res.json({
-    view: await signDownload(videoKey),
-    download: await signDownload(videoKey, { ResponseContentDisposition: `attachment; filename="${name}"` }),
-  });
+testAdminRoutes.get('/submissions/:id/images', async (req, res) => {
+  const { images } = await findSubmission(req.params.id);
+  res.json(await Promise.all(images.map((key) => signDownload(key))));
 });
 
-/** Frees storage. The rating and bug report are kept. */
-testAdminRoutes.delete('/submissions/:id/video', async (req, res) => {
+testAdminRoutes.post('/submissions/:id/approve', async (req, res) => {
   const submission = await findSubmission(req.params.id);
-  if (submission.videoKey) {
-    await removeObject(submission.videoKey);
-    submission.videoKey = '';
-    await submission.save();
-  }
+  submission.approvedBy = req.user._id;
+  await submission.save();
+  res.status(204).end();
+});
+
+testAdminRoutes.delete('/submissions/:id/approve', async (req, res) => {
+  const submission = await findSubmission(req.params.id);
+  submission.approvedBy = undefined;
+  await submission.save();
   res.status(204).end();
 });

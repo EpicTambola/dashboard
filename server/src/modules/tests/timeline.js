@@ -22,7 +22,8 @@ export function buildTimeline({ startDate }, totalDays, submissions) {
         rating: submission.rating,
         bug: submission.bug,
         manual: Boolean(submission.markedByAdmin),
-        hasVideo: Boolean(submission.videoKey),
+        images: submission.images.length,
+        approved: Boolean(submission.approvedBy),
       },
     };
   });

@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
-import { MAX_VIDEO_BYTES } from '../../config/constants.js';
-import { inspectVideo, moveObject, removeObject, signUpload } from '../../config/s3.js';
+import { MAX_IMAGE_BYTES, MAX_SCREENSHOTS } from '../../config/constants.js';
+import { inspectObject, moveObject, removeObject, signUpload } from '../../config/s3.js';
 import { can } from '../../middleware/auth.js';
 import { body, checkId } from '../../middleware/validate.js';
 import { dateString, dayNumber } from '../../utils/dates.js';
 import { HttpError, notFound } from '../../utils/httpError.js';
+import { IMAGE_TYPES, detectImage } from '../certificates/image.js';
 import { Assignment, Submission } from './test.models.js';
 import { buildTimeline, phase } from './timeline.js';
 
@@ -39,8 +40,12 @@ testerRoutes.get('/', async (req, res) => {
   }));
 });
 
+const TYPES = { ...IMAGE_TYPES, 'image/webp': 'webp' };
+const isWebp = (b) => b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP';
+
 const uploadSchema = z.object({
-  size: z.number().int().positive().max(MAX_VIDEO_BYTES, 'Video must be 100 MB or smaller'),
+  contentType: z.enum(Object.keys(TYPES), 'Only PNG, JPEG or WebP images'),
+  size: z.number().int().positive().max(MAX_IMAGE_BYTES, 'Each image must be 5 MB or smaller'),
 });
 
 testerRoutes.post('/:id/upload-url', body(uploadSchema), async (req, res) => {
@@ -49,40 +54,43 @@ testerRoutes.post('/:id/upload-url', body(uploadSchema), async (req, res) => {
   if (!isOpenDay(assignment, day)) throw new HttpError(400, 'This test is not open today');
   if (await Submission.exists({ assignment: assignment._id, day })) throw new HttpError(409, 'Already submitted for today');
 
-  const key = `pending/${assignment.id}/${req.user.id}-day${day}-${randomUUID()}.mp4`;
-  res.json({ key, url: await signUpload(key, req.body.size) });
+  const key = `pending/${assignment.id}/${req.user.id}-day${day}-${randomUUID()}.${TYPES[req.body.contentType]}`;
+  res.json({ key, url: await signUpload(key, req.body.size, req.body.contentType) });
 });
 
 const submitSchema = z.object({
-  key: z.string().max(200),
+  keys: z.array(z.string().max(200)).min(1, 'Add a screenshot').max(MAX_SCREENSHOTS),
   rating: z.number().int().min(1, 'Choose a rating').max(5),
   bug: z.string().trim().max(5000).default(''),
 });
 
 testerRoutes.post('/:id/submissions', body(submitSchema), async (req, res) => {
   const assignment = await findAssignment(req);
-  const { key, rating, bug } = req.body;
+  const { keys, rating, bug } = req.body;
 
-  // The key must be one we issued to this tester for this assignment.
+  // Every key must be one we issued to this tester for this assignment and day.
   const prefix = `pending/${assignment.id}/${req.user.id}-day`;
-  const day = key.startsWith(prefix) ? Number.parseInt(key.slice(prefix.length), 10) : NaN;
+  const day = keys[0].startsWith(prefix) ? Number.parseInt(keys[0].slice(prefix.length), 10) : NaN;
   const allowed = [new Date(), new Date(Date.now() - GRACE_MS)].map((at) => dayNumber(assignment.startDate, dateString(at)));
-  if (!allowed.includes(day) || !isOpenDay(assignment, day)) throw new HttpError(400, 'Upload expired, please upload again');
+  const valid = keys.every((k) => k.startsWith(`${prefix}${day}-`) && !k.includes('..'));
+  if (!valid || !allowed.includes(day) || !isOpenDay(assignment, day)) throw new HttpError(400, 'Upload expired, please upload again');
 
-  const video = await inspectVideo(key);
-  if (!video) throw new HttpError(400, 'Video upload not found');
-  if (video.size > MAX_VIDEO_BYTES || !video.isMp4) {
-    await removeObject(key);
-    throw new HttpError(400, 'Only MP4 videos up to 100 MB are accepted');
+  for (const key of keys) {
+    const found = await inspectObject(key);
+    if (!found) throw new HttpError(400, 'Screenshot upload not found');
+    if (found.size > MAX_IMAGE_BYTES || !(detectImage(found.start) || isWebp(found.start))) {
+      await removeObject(key);
+      throw new HttpError(400, 'Only PNG, JPEG or WebP images up to 5 MB are accepted');
+    }
   }
 
-  const videoKey = `videos/${assignment.id}/day${day}-${req.user.id}.mp4`;
-  // Insert first: the unique index stops a double submit from overwriting the video.
+  const images = keys.map((k, i) => `screenshots/${assignment.id}/day${day}-${req.user.id}-${i + 1}.${k.split('.').pop()}`);
+  // Insert first: the unique index stops a double submit from overwriting files.
   const submission = await Submission.create({
-    assignment: assignment._id, tester: req.user._id, day, date: dateString(), rating, bug, videoKey,
+    assignment: assignment._id, tester: req.user._id, day, date: dateString(), rating, bug, images,
   });
   try {
-    await moveObject(key, videoKey);
+    for (const [i, key] of keys.entries()) await moveObject(key, images[i]);
   } catch (err) {
     await submission.deleteOne();
     throw err;

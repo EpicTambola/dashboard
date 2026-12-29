@@ -17,7 +17,7 @@ export default function Layout() {
           {pages.map(({ path, label, icon: Icon }) => (
             <NavLink key={path} to={path} end
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-ink text-cream' : 'text-muted hover:bg-line/50 hover:text-ink'}`}>
+                `flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium ${isActive ? 'bg-ink text-cream' : 'text-muted hover:bg-line/50 hover:text-ink'}`}>
               <Icon className="size-4" /> {label}
             </NavLink>
           ))}
@@ -36,7 +36,7 @@ export default function Layout() {
         <button className="p-2" onClick={logout} aria-label="Log out"><LogOut className="size-5" /></button>
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4 px-4 pt-5 pb-24 md:px-8 md:pt-8 md:pb-10">
+      <main className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-6 px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-10">
         <Outlet />
       </main>
 

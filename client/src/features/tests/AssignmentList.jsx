@@ -8,7 +8,7 @@ export default function AssignmentList({ assignments, testTitle, onChange }) {
   const { error, run } = useAction();
 
   const remove = (a) =>
-    window.confirm(`Remove ${a.tester.fullName}? Their reports and videos for this test are deleted.`) &&
+    window.confirm(`Remove ${a.tester.fullName}? Their reports and screenshots for this test are deleted.`) &&
     run(async () => { await api.delete(`/tests/assignments/${a.id}`); await onChange(); });
 
   return (
@@ -29,7 +29,7 @@ export default function AssignmentList({ assignments, testTitle, onChange }) {
                 </Badge>
               )}
             </div>
-            <More label="Days and videos">
+            <More label="Days and screenshots">
               {a.phase === 'upcoming' && <p className="text-sm text-muted">Starts on {a.startDate}.</p>}
               <div className="divide-y divide-line">
                 {a.days.filter((d) => d.status !== 'upcoming').map((d) => (

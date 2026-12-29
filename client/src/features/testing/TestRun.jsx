@@ -43,6 +43,7 @@ export default function TestRun({ run, onChange }) {
                 {d.submission.manual
                   ? <p className="text-sm text-muted">Marked as submitted by admin</p>
                   : <Rating value={d.submission.rating} />}
+                <p className="text-sm font-semibold">{d.submission.approved ? 'Approved' : 'Waiting for approval'}</p>
                 {d.submission.bug && <p className="text-sm whitespace-pre-wrap text-muted">{d.submission.bug}</p>}
               </>
             )}

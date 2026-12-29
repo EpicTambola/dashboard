@@ -29,11 +29,12 @@ const submissionSchema = new mongoose.Schema(
     tester: { type: ObjectId, ref: 'User', required: true, index: true },
     day: { type: Number, required: true },
     date: { type: String, required: true, index: true },
-    // Entries added by an admin have no rating or video.
+    // Entries added by an admin have no rating or screenshots.
     markedByAdmin: { type: ObjectId, ref: 'User' },
     rating: { type: Number, min: 1, max: 5, required() { return !this.markedByAdmin; } },
     bug: { type: String, default: '' },
-    videoKey: { type: String, default: '' }, // empty once the admin deletes the video
+    images: [String],
+    approvedBy: { type: ObjectId, ref: 'User' },
   },
   { timestamps: true },
 );

@@ -56,5 +56,5 @@ const builders = {
 };
 
 statsRoutes.get('/', async (req, res) => {
-  res.json(await builders[req.user.role](req.user));
+  res.json(await builders[req.user.role === 'superadmin' ? 'admin' : req.user.role](req.user));
 });

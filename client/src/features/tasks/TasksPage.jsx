@@ -8,7 +8,7 @@ import TaskForm from './TaskForm.jsx';
 
 export default function TasksPage() {
   const { user } = useAuth();
-  const canManage = user.role === 'admin';
+  const canManage = ['superadmin', 'admin'].includes(user.role);
   const { data: tasks, error, reload } = useFetch('/tasks');
   const [status, setStatus] = useState('');
   const shown = tasks?.filter((t) => !status || t.status === status);

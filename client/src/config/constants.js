@@ -1,4 +1,4 @@
-export const ROLES = ['admin', 'employee', 'tester', 'visitor'];
+export const ROLES = ['superadmin', 'admin', 'employee', 'tester', 'visitor'];
 
 export const TASK_STATUSES = { todo: 'To do', in_progress: 'In progress', blocked: 'Blocked', done: 'Done' };
 
@@ -8,7 +8,7 @@ export const TEST_TYPES = {
   feature: 'Particular feature testing',
 };
 
-export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+export const MAX_SCREENSHOTS = 3;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export const BRAND = 'EpicTambola';

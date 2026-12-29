@@ -9,23 +9,17 @@ import { errorHandler } from './middleware/error.js';
 import { apiLimiter, csrfGuard, headers } from './middleware/security.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { certificateRoutes } from './modules/certificates/certificate.routes.js';
+import { emailRoutes } from './modules/email/email.routes.js';
 import { statsRoutes } from './modules/stats/stats.routes.js';
 import { taskRoutes } from './modules/tasks/task.routes.js';
 import { testAdminRoutes } from './modules/tests/admin.routes.js';
 import { testerRoutes } from './modules/tests/tester.routes.js';
 import { userRoutes } from './modules/users/user.routes.js';
 import { notFound } from './utils/httpError.js';
-import cors from 'cors';
 
 export function createApp() {
   const app = express();
   app.set('trust proxy', env.TRUST_PROXY);
-  app.use(cors({
-    origin: env.APP_ORIGIN,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'X-Requested-With', 'X-CSRF-Token'],
-    credentials: true,
-  }));
   app.use(headers);
   app.get('/healthz', (req, res) => res.sendStatus(mongoose.connection.readyState === 1 ? 200 : 503));
 
@@ -39,6 +33,7 @@ export function createApp() {
   api.use('/tasks', taskRoutes);
   api.use('/tests', testAdminRoutes);
   api.use('/my-tests', testerRoutes);
+  api.use('/email', emailRoutes);
   api.use('/stats', statsRoutes);
   api.use(() => { throw notFound('Route'); });
   app.use('/api', api);

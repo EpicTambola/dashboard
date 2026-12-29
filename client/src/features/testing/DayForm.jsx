@@ -2,11 +2,11 @@ import { Upload } from 'lucide-react';
 import { useState } from 'react';
 import { api, uploadFile } from '../../api/client.js';
 import { ErrorText, Field, Progress, StarInput } from '../../components/ui.jsx';
-import { MAX_VIDEO_BYTES } from '../../config/constants.js';
+import { MAX_IMAGE_BYTES, MAX_SCREENSHOTS } from '../../config/constants.js';
 import { useAction } from '../../hooks/useAction.js';
 
 export default function DayForm({ assignmentId, onDone }) {
-  const [file, setFile] = useState(null);
+  const [files, setFiles] = useState([]);
   const [rating, setRating] = useState(0);
   const [bug, setBug] = useState('');
   const [progress, setProgress] = useState(0);
@@ -15,22 +15,28 @@ export default function DayForm({ assignmentId, onDone }) {
   const submit = (e) => {
     e.preventDefault();
     run(async () => {
-      if (file.type !== 'video/mp4') throw new Error('Choose an MP4 video');
-      if (file.size > MAX_VIDEO_BYTES) throw new Error('Video must be 100 MB or smaller');
+      if (!files.length || files.length > MAX_SCREENSHOTS) throw new Error('Choose 1 to 3 screenshots');
+      if (files.some((f) => !['image/png', 'image/jpeg', 'image/webp'].includes(f.type))) throw new Error('Only PNG, JPEG or WebP images');
+      if (files.some((f) => f.size > MAX_IMAGE_BYTES)) throw new Error('Each image must be 5 MB or smaller');
       if (!rating) throw new Error('Choose a star rating');
 
       const base = `/my-tests/${assignmentId}`;
-      const { url, key } = await api.post(`${base}/upload-url`, { size: file.size });
-      await uploadFile(url, file, setProgress);
-      await api.post(`${base}/submissions`, { key, rating, bug });
+      const keys = [];
+      for (const [i, file] of files.entries()) {
+        const { url, key } = await api.post(`${base}/upload-url`, { size: file.size, contentType: file.type });
+        await uploadFile(url, file, (p) => setProgress(Math.round((i * 100 + p) / files.length)));
+        keys.push(key);
+      }
+      await api.post(`${base}/submissions`, { keys, rating, bug });
       await onDone();
     });
   };
 
   return (
     <form className="flex flex-col gap-3" onSubmit={submit}>
-      <Field label="Video (MP4, max 100 MB)">
-        <input className="input" type="file" accept="video/mp4" required onChange={(e) => setFile(e.target.files[0])} />
+      <Field label="Screenshots (up to 3, max 5 MB each)">
+        <input className="input" type="file" accept="image/png,image/jpeg,image/webp" multiple required
+          onChange={(e) => setFiles([...e.target.files])} />
       </Field>
       <div className="text-sm font-semibold">
         Your experience

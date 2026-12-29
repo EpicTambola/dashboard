@@ -24,7 +24,7 @@ export default function TestCard({ test, onChange }) {
   const { busy, error, run } = useAction();
 
   const remove = () =>
-    window.confirm(`Delete "${test.title}" with all its reports and videos?`) &&
+    window.confirm(`Delete "${test.title}" with all its reports and screenshots?`) &&
     run(async () => { await api.delete(`/tests/${test._id}`); await onChange(); });
 
   return (

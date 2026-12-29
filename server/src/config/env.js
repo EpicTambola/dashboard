@@ -12,6 +12,9 @@ const schema = z.object({
   AWS_SECRET_ACCESS_KEY: z.string().min(1),
   AWS_REGION: z.string().default('auto'),
   AWS_ENDPOINT_URL_S3: z.url().default('https://t3.storage.dev'),
+  BREVO_API_KEY: z.string().default(''),
+  MAIL_FROM: z.string().default(''),
+  MAIL_FROM_NAME: z.string().default('EpicTambola'),
   BUCKET_NAME: z.string().min(1),
   S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).default('false'),
 });

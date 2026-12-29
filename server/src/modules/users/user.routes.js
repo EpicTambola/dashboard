@@ -8,23 +8,23 @@ import { User, hashPassword } from './user.model.js';
 
 export const userRoutes = Router();
 userRoutes.param('id', checkId);
-userRoutes.use(can('users:manage'));
+
 
 const createSchema = z.object({ fullName, email, password, role: z.enum(ROLES), phone: phone.default('') });
 const updateSchema = z.object({
   fullName, email, password, role: z.enum(ROLES), phone, active: z.boolean(),
 }).partial();
 
-userRoutes.get('/', async (req, res) => {
+userRoutes.get('/', can('users:view'), async (req, res) => {
   res.json(await User.find().sort({ createdAt: -1 }));
 });
 
-userRoutes.post('/', body(createSchema), async (req, res) => {
+userRoutes.post('/', can('users:manage'), body(createSchema), async (req, res) => {
   const { password: plain, ...data } = req.body;
   res.status(201).json(await User.create({ ...data, passwordHash: await hashPassword(plain) }));
 });
 
-userRoutes.patch('/:id', body(updateSchema), async (req, res) => {
+userRoutes.patch('/:id', can('users:manage'), body(updateSchema), async (req, res) => {
   const user = await User.findById(req.params.id);
   if (!user) throw notFound('User');
 
