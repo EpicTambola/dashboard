@@ -17,23 +17,60 @@ import { testAdminRoutes } from './modules/tests/admin.routes.js';
 import { testerRoutes } from './modules/tests/tester.routes.js';
 import { userRoutes } from './modules/users/user.routes.js';
 import { notFound } from './utils/httpError.js';
-export function createApp() {
 
-  const app = express();
-  app.use(cors({
-    origin: env.CORS_ORIGIN,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+function parseAllowedOrigins(rawOrigin) {
+  if (!rawOrigin) {
+    return [];
+  }
+  return rawOrigin
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
+function createCorsOptions(allowedOrigins) {
+  return {
+    origin(origin, callback) {
+      if (!origin) {
+        return callback(null, true);
+      }
+      const normalizedOrigin = origin.replace(/\/+$/, '');
+      if (allowedOrigins.includes(normalizedOrigin)) {
+        console.log(`CORS allowed for origin: ${normalizedOrigin}`);
+        return callback(null, true);
+      }
+      const err = new Error('Not allowed by CORS');
+      err.statusCode = 403;
+      return callback(err);
+    },
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'X-Requested-With'],
     credentials: true,
-  }));
+    optionsSuccessStatus: 204,
+  };
+}
+
+export function createApp() {
+  const app = express();
+  const allowedOrigins = parseAllowedOrigins(env.CORS_ORIGIN);
+  const corsOptions = createCorsOptions(allowedOrigins);
+
   app.set('trust proxy', env.TRUST_PROXY);
+  app.use(cors(corsOptions));
+  app.options('/{*path}', cors(corsOptions));
+  app.use((req, res, next) => {
+    res.setHeader('Vary', 'Origin');
+    next();
+  });
   app.use(headers);
-  app.get('/healthz', (req, res) => res.sendStatus(mongoose.connection.readyState === 1 ? 200 : 503));
+
+  app.get('/healthz', (req, res) =>
+    res.sendStatus(mongoose.connection.readyState === 1 ? 200 : 503)
+  );
 
   const api = express.Router();
   api.use(apiLimiter, express.json({ limit: '50kb' }), csrfGuard, sessionMiddleware());
   api.use('/auth', authRoutes);
-  // Everything below needs a logged-in user. Add new modules here.
   api.use(requireAuth);
   api.use('/users', userRoutes);
   api.use('/certificates', certificateRoutes);
@@ -42,10 +79,11 @@ export function createApp() {
   api.use('/my-tests', testerRoutes);
   api.use('/email', emailRoutes);
   api.use('/stats', statsRoutes);
-  api.use(() => { throw notFound('Route'); });
+  api.use(() => {
+    throw notFound('Route');
+  });
   app.use('/api', api);
 
-  // In production the built React app is served from the same origin.
   const dist = path.resolve(import.meta.dirname, '../../client/dist');
   if (existsSync(dist)) {
     app.use(express.static(dist));
