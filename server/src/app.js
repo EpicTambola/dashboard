@@ -24,7 +24,7 @@ function parseAllowedOrigins(rawOrigin) {
   }
   return rawOrigin
     .split(',')
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .map((origin) => origin.trim().replace(/\/+$/, '').toLowerCase())
     .filter(Boolean);
 }
 
@@ -32,16 +32,16 @@ function createCorsOptions(allowedOrigins) {
   return {
     origin(origin, callback) {
       if (!origin) {
+        console.log('Allowed CORS origin: <none/same-origin>');
         return callback(null, true);
       }
-      const normalizedOrigin = origin.replace(/\/+$/, '');
+      const normalizedOrigin = origin.replace(/\/+$/, '').toLowerCase();
       if (allowedOrigins.includes(normalizedOrigin)) {
-        console.log(`CORS allowed for origin: ${normalizedOrigin}`);
+        console.log('Allowed CORS origin:', origin);
         return callback(null, true);
       }
-      const err = new Error('Not allowed by CORS');
-      err.statusCode = 403;
-      return callback(err);
+      console.warn('Blocked CORS origin:', origin, '| allowed:', allowedOrigins);
+      return callback(null, false);
     },
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'X-Requested-With'],
@@ -53,6 +53,7 @@ function createCorsOptions(allowedOrigins) {
 export function createApp() {
   const app = express();
   const allowedOrigins = parseAllowedOrigins(env.CORS_ORIGIN);
+  console.log('CORS allowed origins:', allowedOrigins);
   const corsOptions = createCorsOptions(allowedOrigins);
 
   app.set('trust proxy', env.TRUST_PROXY);
