@@ -7,7 +7,7 @@ import { can } from '../../middleware/auth.js';
 import { body, checkId } from '../../middleware/validate.js';
 import { dateString, dayNumber } from '../../utils/dates.js';
 import { HttpError, notFound } from '../../utils/httpError.js';
-import { IMAGE_TYPES, detectImage } from '../certificates/image.js';
+import { IMAGE_TYPES, detectImage } from '../../utils/images.js';
 import { Assignment, Submission } from './test.models.js';
 import { buildTimeline, phase } from './timeline.js';
 
@@ -40,26 +40,28 @@ testerRoutes.get('/', async (req, res) => {
   }));
 });
 
-const TYPES = { ...IMAGE_TYPES, 'image/webp': 'webp' };
-const isWebp = (b) => b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP';
-
 const uploadSchema = z.object({
-  contentType: z.enum(Object.keys(TYPES), 'Only PNG, JPEG or WebP images'),
-  size: z.number().int().positive().max(MAX_IMAGE_BYTES, 'Each image must be 5 MB or smaller'),
+  files: z.array(z.object({
+    contentType: z.enum(Object.keys(IMAGE_TYPES), 'Use PNG, JPG, WEBP or GIF images'),
+    size: z.number().int().positive().max(MAX_IMAGE_BYTES, 'Each image must be 5 MB or smaller'),
+  })).min(1, 'Add at least one screenshot').max(MAX_SCREENSHOTS, `At most ${MAX_SCREENSHOTS} screenshots`),
 });
 
-testerRoutes.post('/:id/upload-url', body(uploadSchema), async (req, res) => {
+testerRoutes.post('/:id/upload-urls', body(uploadSchema), async (req, res) => {
   const assignment = await findAssignment(req);
   const day = dayNumber(assignment.startDate);
   if (!isOpenDay(assignment, day)) throw new HttpError(400, 'This test is not open today');
   if (await Submission.exists({ assignment: assignment._id, day })) throw new HttpError(409, 'Already submitted for today');
 
-  const key = `pending/${assignment.id}/${req.user.id}-day${day}-${randomUUID()}.${TYPES[req.body.contentType]}`;
-  res.json({ key, url: await signUpload(key, req.body.size, req.body.contentType) });
+  res.json(await Promise.all(req.body.files.map(async ({ contentType, size }) => {
+    const key = `pending/${assignment.id}/${req.user.id}-day${day}-${randomUUID()}.${IMAGE_TYPES[contentType]}`;
+    return { key, url: await signUpload(key, size, contentType) };
+  })));
 });
 
 const submitSchema = z.object({
-  keys: z.array(z.string().max(200)).min(1, 'Add a screenshot').max(MAX_SCREENSHOTS),
+  keys: z.array(z.string().max(200)).min(1).max(MAX_SCREENSHOTS)
+    .refine((keys) => new Set(keys).size === keys.length, 'Duplicate upload'),
   rating: z.number().int().min(1, 'Choose a rating').max(5),
   bug: z.string().trim().max(5000).default(''),
 });
@@ -68,29 +70,33 @@ testerRoutes.post('/:id/submissions', body(submitSchema), async (req, res) => {
   const assignment = await findAssignment(req);
   const { keys, rating, bug } = req.body;
 
-  // Every key must be one we issued to this tester for this assignment and day.
+  // Keys must be ones we issued to this tester, for this assignment and a single day.
   const prefix = `pending/${assignment.id}/${req.user.id}-day`;
-  const day = keys[0].startsWith(prefix) ? Number.parseInt(keys[0].slice(prefix.length), 10) : NaN;
+  const days = keys.map((k) => (k.startsWith(prefix) && !k.includes('..') ? Number.parseInt(k.slice(prefix.length), 10) : NaN));
+  const [day] = days;
   const allowed = [new Date(), new Date(Date.now() - GRACE_MS)].map((at) => dayNumber(assignment.startDate, dateString(at)));
-  const valid = keys.every((k) => k.startsWith(`${prefix}${day}-`) && !k.includes('..'));
-  if (!valid || !allowed.includes(day) || !isOpenDay(assignment, day)) throw new HttpError(400, 'Upload expired, please upload again');
-
-  for (const key of keys) {
-    const found = await inspectObject(key);
-    if (!found) throw new HttpError(400, 'Screenshot upload not found');
-    if (found.size > MAX_IMAGE_BYTES || !(detectImage(found.start) || isWebp(found.start))) {
-      await removeObject(key);
-      throw new HttpError(400, 'Only PNG, JPEG or WebP images up to 5 MB are accepted');
-    }
+  if (!days.every((d) => d === day) || !allowed.includes(day) || !isOpenDay(assignment, day)) {
+    throw new HttpError(400, 'Upload expired, please upload again');
   }
 
-  const images = keys.map((k, i) => `screenshots/${assignment.id}/day${day}-${req.user.id}-${i + 1}.${k.split('.').pop()}`);
-  // Insert first: the unique index stops a double submit from overwriting files.
+  const images = [];
+  for (const [i, key] of keys.entries()) {
+    const found = await inspectObject(key);
+    if (!found) throw new HttpError(400, 'Image upload not found');
+    const contentType = detectImage(found.start);
+    if (!contentType || found.size > MAX_IMAGE_BYTES) {
+      for (const k of keys) await removeObject(k);
+      throw new HttpError(400, 'Only image files up to 5 MB are accepted');
+    }
+    images.push({ key: `screenshots/${assignment.id}/day${day}-${req.user.id}-${i + 1}.${IMAGE_TYPES[contentType]}`, contentType });
+  }
+
+  // Insert first: the unique index stops a double submit from overwriting the files.
   const submission = await Submission.create({
     assignment: assignment._id, tester: req.user._id, day, date: dateString(), rating, bug, images,
   });
   try {
-    for (const [i, key] of keys.entries()) await moveObject(key, images[i]);
+    for (const [i, key] of keys.entries()) await moveObject(key, images[i].key);
   } catch (err) {
     await submission.deleteOne();
     throw err;

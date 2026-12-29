@@ -18,10 +18,10 @@ export default function UsersPage() {
         <input className="input sm:w-64" type="search" aria-label="Search users" placeholder="Search name, email or role"
           value={search} onChange={(e) => setSearch(e.target.value)} />
       </PageTitle>
-      {me.role === 'superadmin' && <Disclosure title="Add user"><UserForm onDone={reload} /></Disclosure>}
+      <Disclosure title="Add user"><UserForm onDone={reload} /></Disclosure>
       <ErrorText>{error}</ErrorText>
       {shown?.length === 0 && <Empty>No users found.</Empty>}
-      {shown?.length > 0 && <div className="list">{shown?.map((u) => <UserCard key={u.id} user={u} isSelf={u.id === me.id} canEdit={me.role === 'superadmin'} onChange={reload} />)}</div>}
+      {shown?.length > 0 && <div className="list">{shown?.map((u) => <UserCard key={u.id} user={u} isSelf={u.id === me.id} onChange={reload} />)}</div>}
     </>
   );
 }

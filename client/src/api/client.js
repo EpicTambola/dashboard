@@ -1,6 +1,6 @@
 async function request(method, url, body) {
   // const res = await fetch(`/api${url}`, {
-  const res = await fetch(`https://internalapi.epictambola.com/api${url}`, {
+  const res = await fetch(`https://internal.epictambola.com/api${url}`, {
     method,
     headers: {
       'X-Requested-With': 'portal',
@@ -8,6 +8,7 @@ async function request(method, url, body) {
     },
     body: body && JSON.stringify(body),
     credentials: 'include',
+    withCredentials: true,
   });
 
   const data = res.status === 204 ? null : await res.json().catch(() => null);

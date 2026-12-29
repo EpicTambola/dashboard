@@ -10,7 +10,6 @@ export const headers = helmet({
   contentSecurityPolicy: {
     directives: {
       connectSrc: ["'self'", ...storage],
-      mediaSrc: ["'self'", ...storage],
       imgSrc: ["'self'", 'data:', ...storage],
       upgradeInsecureRequests: isProd ? [] : null,
     },

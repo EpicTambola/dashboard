@@ -1,14 +1,15 @@
 # EpicTambola Portal
 
-MERN app for users, tasks and daily QA testing. Roles: admin, employee, tester, visitor.
+MERN app for users, tasks, daily game testing, certificates and email.
+Roles: superadmin, admin, employee, tester, visitor.
 
 ## Run locally
-Needs Node 22+, MongoDB (local or Atlas) and a Tigris bucket (keep it private).
+Needs Node 22, MongoDB (local or Atlas) and a Tigris bucket (keep it private).
 
 ```bash
 npm run install:all
 cp server/.env.example server/.env     # fill it in
-npm run seed:admin --prefix server     # creates the first admin
+npm run seed:admin --prefix server     # creates the superadmin (or upgrades that email)
 npm run setup:cors --prefix server     # lets the browser upload to the bucket
 npm run dev:server                     # terminal 1
 npm run dev:client                     # terminal 2, open http://localhost:5173
@@ -26,38 +27,35 @@ Express serves the built client, so there is one origin. Set `NODE_ENV=productio
 Run `setup:cors` again with the production origin. Health check: `GET /healthz`.
 After the first deploy, remove `ADMIN_PASSWORD` from the environment.
 
-## Changing things
-| To | Edit |
-|---|---|
-| Add a page | new folder in `client/src/features`, one line in `client/src/config/pages.js` |
-| Add an API module | new folder in `server/src/modules`, one line in `server/src/app.js` |
-| Add a testing section | `TEST_TYPES` in both `constants.js` files |
-| Change who can do what | `PERMISSIONS` in `server/src/config/constants.js`, `roles` in `pages.js` |
-| Change dashboard numbers | `server/src/modules/stats/stats.routes.js` |
-| Change colours, font, buttons | `client/src/styles/theme.css` (Tailwind) |
-| Change the brand name or logo | `BRAND` in `client/src/config/constants.js` |
+## Roles
+- **superadmin:** everything, including admin and superadmin accounts.
+- **admin:** the same sections, but cannot change admin or superadmin accounts, their tasks or certificates.
 
 ## Testing rules
 - A test shows to a tester only from its start date for its total days.
-- One submission per day. Only today's form is open; missed days cannot be filled later.
-- A "day" follows `APP_TIMEZONE`. An upload begun before midnight has 30 minutes to be submitted.
-- Videos are stored as `videos/<assignmentId>/day<N>-<userId>.mp4`. The folder stops two tests
-  from overwriting each other.
+- One submission per day: 1 to 3 screenshots (PNG, JPG, WEBP, GIF; 5 MB each), stars and bug text.
+- **Approve** permanently deletes that day's screenshots and emails the tester. Download first if needed.
+- **Mark as submitted** covers today or a past day; it counts as approved.
+- A "day" follows `APP_TIMEZONE`.
 
-## Upload flow
-Server issues a 15-minute signed URL, browser uploads to `pending/`, server checks size and MP4
-header, then moves the file to its final name. Add a bucket lifecycle rule that deletes
-`pending/` objects after a day, to clear abandoned uploads.
+Add a bucket lifecycle rule that deletes `pending/` objects after a day, to clear abandoned uploads.
+
+## Email (Brevo)
+Set `BREVO_API_KEY`, `EMAIL_FROM` and `EMAIL_FROM_NAME`. Every from address must be verified in Brevo.
+`EMAIL_FROM` is used for automatic emails (approval, certificate, new user); the Email page lets you
+choose another sender for each send. The free plan allows 300 emails a day.
+"Onboarding" from the Email page creates a new password for each person.
+
+## Changing things
+| To | Edit |
+|---|---|
+| Add a page | new folder in `client/src/features`, one entry in `client/src/config/pages.js` |
+| Add an API module | new folder in `server/src/modules`, one line in `server/src/app.js` |
+| Add an email template | `server/src/modules/email/templates.js`, `EMAIL_TEMPLATES` on the client, `Recipients.jsx` |
+| Change who can do what | `PERMISSIONS` in `server/src/config/constants.js`, `roles` in `pages.js` |
+| Change colours, font, buttons | `client/src/styles/theme.css` |
 
 ## Security
-Login only (no register), bcrypt, MongoDB-backed sessions, httpOnly SameSite cookies, session
-regeneration on login, login rate limit, CSRF header check, input validation, Helmet CSP,
-role checks on every route. Password reset, role change or disabling signs the user out.
-
-## Videos and manual marks
-Under Testing, open a tester's days to watch, download (`day<N>-<userId>.mp4`) or delete a video.
-Deleting keeps the rating and bug text. **Mark as submitted** covers a day that is today or past.
-
-## Certificates
-Admins award them from Users, a finished task, or a tester under Testing (PNG or JPEG, up to 5 MB).
-Each user sees and downloads their own on Profile. Files are private; links expire after 10 minutes.
+Login only (no register), bcrypt, MongoDB-backed sessions, httpOnly SameSite cookies, login rate
+limit, CSRF header check, input validation, Helmet, role checks on every route, private files with
+short-lived links.

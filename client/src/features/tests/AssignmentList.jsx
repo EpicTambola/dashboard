@@ -1,10 +1,9 @@
 import { api } from '../../api/client.js';
 import { Badge, ErrorText, More } from '../../components/ui.jsx';
 import { useAction } from '../../hooks/useAction.js';
-import AwardCertificate from '../certificates/AwardCertificate.jsx';
 import DayRow from './DayRow.jsx';
 
-export default function AssignmentList({ assignments, testTitle, onChange }) {
+export default function AssignmentList({ assignments, onChange }) {
   const { error, run } = useAction();
 
   const remove = (a) =>
@@ -17,12 +16,14 @@ export default function AssignmentList({ assignments, testTitle, onChange }) {
       {assignments.map((a) => {
         const submitted = a.days.filter((d) => d.status === 'submitted');
         const today = a.days[a.today - 1];
+        const toReview = submitted.filter((d) => !d.submission.approved).length;
         return (
           <div key={a.id} className="flex flex-col gap-2 border-t border-line pt-3">
             <div className="flex flex-wrap items-center gap-2">
               <strong className="text-sm">{a.tester.fullName}</strong>
               <span className="text-xs text-muted">{submitted.length}/{a.days.length} days · from {a.startDate}</span>
               <Badge>{a.phase}</Badge>
+              {toReview > 0 && <Badge solid>{toReview} to review</Badge>}
               {a.phase === 'active' && today && (
                 <Badge solid={today.status !== 'submitted'}>
                   {today.status === 'submitted' ? 'submitted today' : 'pending today'}
@@ -38,7 +39,6 @@ export default function AssignmentList({ assignments, testTitle, onChange }) {
               </div>
               <button className="btn btn-outline self-start" onClick={() => remove(a)}>Remove tester</button>
             </More>
-            <AwardCertificate userId={a.tester.id} defaultTitle={testTitle} />
           </div>
         );
       })}

@@ -26,7 +26,7 @@ export const ErrorText = ({ children }) =>
   children ? <p role="alert" className="rounded-xl border border-ink bg-white px-3 py-2 text-sm font-semibold">{children}</p> : null;
 
 export const Badge = ({ children, solid }) => (
-  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${solid ? 'border-ink bg-ink text-cream' : 'border-line bg-cream'}`}>
+  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${solid ? 'border-ink bg-ink text-white' : 'border-line bg-canvas'}`}>
     {children}
   </span>
 );
@@ -52,7 +52,7 @@ export const PageTitle = ({ title, children }) => (
 
 /** A card that stays closed until needed, to keep pages uncluttered. */
 export const Disclosure = ({ title, children }) => (
-  <details className="group rounded-lg border border-line bg-panel">
+  <details className="group rounded-2xl bg-panel shadow-sm ring-1 ring-ink/5">
     <summary className="flex list-none items-center gap-2 p-4 text-sm font-bold">
       <Plus className="size-4 transition group-open:rotate-45" /> {title}
     </summary>

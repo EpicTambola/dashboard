@@ -22,7 +22,7 @@ export function buildTimeline({ startDate }, totalDays, submissions) {
         rating: submission.rating,
         bug: submission.bug,
         manual: Boolean(submission.markedByAdmin),
-        images: submission.images.length,
+        imageCount: submission.images.length,
         approved: Boolean(submission.approvedBy),
       },
     };

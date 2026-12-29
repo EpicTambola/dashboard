@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Disclosure, Empty, ErrorText, Options, PageTitle } from '../../components/ui.jsx';
-import { TASK_STATUSES } from '../../config/constants.js';
+import { TASK_STATUSES, isAdmin } from '../../config/constants.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useFetch } from '../../hooks/useFetch.js';
 import TaskCard from './TaskCard.jsx';
@@ -8,7 +8,7 @@ import TaskForm from './TaskForm.jsx';
 
 export default function TasksPage() {
   const { user } = useAuth();
-  const canManage = ['superadmin', 'admin'].includes(user.role);
+  const canManage = isAdmin(user);
   const { data: tasks, error, reload } = useFetch('/tasks');
   const [status, setStatus] = useState('');
   const shown = tasks?.filter((t) => !status || t.status === status);

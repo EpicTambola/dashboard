@@ -33,7 +33,8 @@ const submissionSchema = new mongoose.Schema(
     markedByAdmin: { type: ObjectId, ref: 'User' },
     rating: { type: Number, min: 1, max: 5, required() { return !this.markedByAdmin; } },
     bug: { type: String, default: '' },
-    images: [String],
+    // Deleted and emptied when the admin approves the day.
+    images: [{ _id: false, key: { type: String, required: true }, contentType: { type: String, required: true } }],
     approvedBy: { type: ObjectId, ref: 'User' },
   },
   { timestamps: true },

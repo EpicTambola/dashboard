@@ -45,6 +45,7 @@ const builders = {
     return [
       card('Active tests', valid.filter((a) => phase(a, a.test.totalDays) === 'active').length),
       card('Days submitted', days.filter((d) => d.status === 'submitted').length),
+      card('Days approved', days.filter((d) => d.submission?.approved).length),
       card('Days missed', days.filter((d) => d.status === 'missed').length),
       card('Pending today', days.filter((d) => d.status === 'open').length),
     ];
@@ -55,6 +56,8 @@ const builders = {
   },
 };
 
+builders.superadmin = builders.admin;
+
 statsRoutes.get('/', async (req, res) => {
-  res.json(await builders[req.user.role === 'superadmin' ? 'admin' : req.user.role](req.user));
+  res.json(await builders[req.user.role](req.user));
 });

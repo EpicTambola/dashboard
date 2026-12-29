@@ -32,11 +32,11 @@ export default function ProfilePage() {
   return (
     <>
       <PageTitle title="Profile" />
-      {notice && <p role="status" className="rounded-xl bg-ink px-3 py-2 text-sm font-semibold text-cream">{notice}</p>}
+      {notice && <p role="status" className="rounded-xl bg-ink px-3 py-2 text-sm font-semibold text-white">{notice}</p>}
 
       <form className="card" onSubmit={saveDetails}>
         <div className="flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-lg font-extrabold text-cream">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-ink text-lg font-extrabold text-white">
             {user.fullName[0].toUpperCase()}
           </span>
           <div className="min-w-0">

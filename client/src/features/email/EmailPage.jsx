@@ -1,80 +1,105 @@
-import { useState } from 'react';
+import { Eye, Send } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { api } from '../../api/client.js';
-import { ErrorText, Field, PageTitle, formValues } from '../../components/ui.jsx';
+import { ErrorText, Field, Options, PageTitle } from '../../components/ui.jsx';
+import { EMAIL_TEMPLATES } from '../../config/constants.js';
 import { useAction } from '../../hooks/useAction.js';
 import { useFetch } from '../../hooks/useFetch.js';
+import Recipients from './Recipients.jsx';
 
-const NAMES = { custom: 'Custom message', reminder: 'Tester reminder', onboarding: 'Onboarding', certificate: 'Certificate' };
+const STORAGE_KEY = 'email-sender';
+const savedSender = () => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {}; } catch { return {}; }
+};
 
 export default function EmailPage() {
-  const { data: users, error: loadError } = useFetch('/users');
+  const { data: users, error: usersError, reload } = useFetch('/email/recipients');
+  const { data: senders } = useFetch('/email/senders');
   const [template, setTemplate] = useState('custom');
-  const [picked, setPicked] = useState([]);
-  const [others, setOthers] = useState('');
-  const [role, setRole] = useState('tester');
+  const [selected, setSelected] = useState([]);
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [from, setFrom] = useState(() => ({ fromName: 'EpicTambola', fromEmail: '', ...savedSender() }));
+  const [preview, setPreview] = useState(null);
   const [notice, setNotice] = useState('');
   const { busy, error, run } = useAction();
-  const shown = users?.filter((u) => u.active && u.role === role) ?? [];
+  const automatic = template === 'approval';
 
-  const submit = (e) => {
+  // Fill the server's default sender if none was used before.
+  useEffect(() => {
+    if (senders) setFrom((f) => (f.fromEmail ? f : { ...f, fromEmail: senders.default.email }));
+  }, [senders]);
+
+  const changeTemplate = (value) => { setTemplate(value); setSelected([]); setPreview(null); setNotice(''); };
+  const showPreview = () => run(async () => setPreview(await api.post('/email/preview', { template, subject, message })));
+
+  const send = (e) => {
     e.preventDefault();
-    const data = formValues(e.target);
-    const typed = others.split(/[\s,;]+/).filter(Boolean).map((email) => ({ email }));
-    const recipients = [...users.filter((u) => picked.includes(u.id)).map((u) => ({ email: u.email, name: u.fullName })), ...typed];
+    const warning = template === 'onboarding' ? ' Each person gets a NEW password and is logged out.' : '';
+    if (!selected.length) return run(() => { throw new Error('Choose at least one person'); });
+    if (!window.confirm(`Send to ${selected.length} ${selected.length === 1 ? 'person' : 'people'}?${warning}`)) return;
     setNotice('');
-    if (!window.confirm(`Send to ${recipients.length} recipient(s)?`)) return;
-    run(async () => setNotice(`Sent to ${(await api.post('/email', { template, recipients, data })).sent}`));
+    run(async () => {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(from)); } catch { /* storage may be unavailable */ }
+      const { sent, skipped } = await api.post('/email/send', { template, subject, message, userIds: selected, ...from });
+      setNotice(`Sent to ${sent}.${skipped ? ` Skipped ${skipped}.` : ''}`);
+      setSelected([]);
+      reload();
+    });
   };
-  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   return (
     <>
       <PageTitle title="Email" />
-      <form className="card" onSubmit={submit}>
+      <form className="card" onSubmit={send}>
         <Field label="Template">
-          <select className="input" value={template} onChange={(e) => setTemplate(e.target.value)}>
-            {Object.entries(NAMES).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+          <select className="input" value={template} onChange={(e) => changeTemplate(e.target.value)}>
+            <Options items={EMAIL_TEMPLATES} />
           </select>
         </Field>
 
-        <Field label="Pick from">
-          <select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-            {['tester', 'employee', 'admin', 'superadmin', 'visitor'].map((r) => <option key={r}>{r}</option>)}
-          </select>
-        </Field>
-        <button type="button" className="btn btn-outline self-start"
-          onClick={() => setPicked([...new Set([...picked, ...shown.map((u) => u.id)])])}>Select all shown</button>
-        <div className="max-h-48 overflow-y-auto text-sm">
-          {shown.map((u) => (
-            <label key={u.id} className="flex gap-2 py-1">
-              <input type="checkbox" checked={picked.includes(u.id)} onChange={() => toggle(u.id)} /> {u.fullName} ({u.email})
-            </label>
-          ))}
-        </div>
-        <p className="text-sm text-muted">{picked.length} selected
-          {picked.length > 0 && <button type="button" className="ml-2 underline" onClick={() => setPicked([])}>Clear</button>}
-        </p>
-        <Field label="Other email addresses (comma separated)">
-          <input className="input" value={others} onChange={(e) => setOthers(e.target.value)} />
-        </Field>
-
-        {template === 'onboarding' && <Field label="Password to send"><input className="input" name="password" required /></Field>}
-        {template === 'certificate' && (
-          <>
-            <Field label="Certificate ID"><input className="input" name="certificateId" required /></Field>
-            <Field label="Certificate link (optional)"><input className="input" name="link" type="url" /></Field>
-          </>
+        {!automatic && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="From name">
+              <input className="input" value={from.fromName} maxLength={70} required
+                onChange={(e) => setFrom({ ...from, fromName: e.target.value })} />
+            </Field>
+            <Field label="From email">
+              <input className="input" type="email" list="senders" value={from.fromEmail} required
+                onChange={(e) => setFrom({ ...from, fromEmail: e.target.value })} />
+              <datalist id="senders">{senders?.senders.map((s) => <option key={s.email} value={s.email}>{s.name}</option>)}</datalist>
+            </Field>
+          </div>
         )}
+        {!automatic && <p className="text-xs text-muted">The from address must be verified in Brevo.</p>}
+
         {template === 'custom' && (
           <>
-            <Field label="Subject"><input className="input" name="subject" required /></Field>
-            <Field label="Message"><textarea className="input" name="message" rows={8} required /></Field>
+            <Field label="Subject"><input className="input" value={subject} maxLength={150} required onChange={(e) => setSubject(e.target.value)} /></Field>
+            <Field label="Message">
+              <textarea className="input" rows={6} value={message} maxLength={10000} required onChange={(e) => setMessage(e.target.value)} />
+            </Field>
           </>
         )}
-        <ErrorText>{error || loadError}</ErrorText>
-        {notice && <p role="status" className="text-sm font-semibold">{notice}</p>}
-        <button className="btn" disabled={busy || !users}>{busy ? 'Sending…' : 'Send email'}</button>
+        {template === 'onboarding' && <p className="text-sm">A new temporary password is created and emailed to each person.</p>}
+        {automatic && <p className="text-sm">This is sent by itself when you approve a tester's day.</p>}
+
+        {!automatic && users && <Recipients users={users} template={template} selected={selected} onChange={setSelected} />}
+
+        <ErrorText>{usersError || error}</ErrorText>
+        {notice && <p role="status" className="text-sm font-medium">{notice}</p>}
+        <div className="flex gap-2">
+          {!automatic && <button className="btn" disabled={busy}><Send className="size-4" /> Send</button>}
+          <button type="button" className="btn btn-outline" disabled={busy} onClick={showPreview}><Eye className="size-4" /> Preview</button>
+        </div>
       </form>
+
+      {preview && (
+        <section className="card">
+          <h2>{preview.subject}</h2>
+          <iframe title="Email preview" sandbox="" srcDoc={preview.html} className="h-96 w-full rounded-xl border border-line" />
+        </section>
+      )}
     </>
   );
 }

@@ -16,7 +16,7 @@ export const s3 = new S3Client({
 
 const Bucket = env.BUCKET_NAME;
 
-export const signUpload = (Key, size, contentType = 'video/mp4') =>
+export const signUpload = (Key, size, contentType) =>
   getSignedUrl(s3, new PutObjectCommand({ Bucket, Key, ContentType: contentType, ContentLength: size }), {
     expiresIn: 15 * 60,
   });
@@ -36,12 +36,6 @@ export async function inspectObject(Key) {
     if (err.$metadata?.httpStatusCode === 404) return null;
     throw err;
   }
-}
-
-/** Returns { size, isMp4 }, or null if missing. MP4 files carry "ftyp" at byte offset 4. */
-export async function inspectVideo(Key) {
-  const found = await inspectObject(Key);
-  return found && { size: found.size, isMp4: found.start.subarray(4, 8).toString() === 'ftyp' };
 }
 
 export async function moveObject(from, to) {

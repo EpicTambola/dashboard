@@ -23,14 +23,16 @@ export default function CertificateCard({ certificate, onDelete }) {
   };
 
   return (
-    <figure className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-cream p-2">
+    <figure className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-canvas p-2">
       <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-white">
         {links && <img src={links.view} alt={certificate.title} className="size-full object-contain" />}
       </div>
       <figcaption className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold">{certificate.title}</p>
-          <p className="text-xs text-muted">{new Date(certificate.createdAt).toLocaleDateString()}</p>
+          <p className="text-xs text-muted">
+            {certificate.owner && `${certificate.owner} · `}{new Date(certificate.createdAt).toLocaleDateString()}
+          </p>
         </div>
         {onDelete && (
           <button className="btn btn-outline px-3" onClick={onDelete} aria-label={`Delete ${certificate.title}`}>

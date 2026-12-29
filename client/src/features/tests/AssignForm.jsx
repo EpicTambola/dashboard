@@ -29,7 +29,7 @@ export default function AssignForm({ testId, assigned, onDone }) {
       <fieldset className="flex flex-wrap gap-2">
         <legend className="mb-1 text-sm font-semibold">Assign testers</legend>
         {testers.map((t) => (
-          <label key={t.id} className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-cream px-3 py-1.5 text-sm has-checked:border-ink has-checked:bg-ink has-checked:text-cream">
+          <label key={t.id} className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-canvas px-3 py-1.5 text-sm has-checked:border-ink has-checked:bg-ink has-checked:text-white">
             <input type="checkbox" name="testerIds" value={t.id} className="accent-ink" /> {t.fullName}
           </label>
         ))}

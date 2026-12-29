@@ -52,8 +52,7 @@ function createCorsOptions(allowedOrigins) {
 
 export function createApp() {
   const app = express();
-  const allowedOrigins = parseAllowedOrigins(env.CORS_ORIGIN);
-  console.log('CORS allowed origins:', allowedOrigins);
+  const allowedOrigins = parseAllowedOrigins(env.APP_ORIGIN);
   const corsOptions = createCorsOptions(allowedOrigins);
 
   app.set('trust proxy', env.TRUST_PROXY);

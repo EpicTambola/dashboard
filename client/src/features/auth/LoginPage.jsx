@@ -14,8 +14,12 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-5 px-4 py-8">
-      <Brand />
+    <main className="flex min-h-svh flex-col md:flex-row">
+      <section className="flex flex-col justify-center gap-2 bg-ink px-6 py-8 text-white md:w-2/5 md:px-10">
+        <Brand />
+        <p className="max-w-xs text-sm text-white/60">Tasks, game testing and certificates in one place.</p>
+      </section>
+      <div className="flex flex-1 items-center justify-center px-4 py-8">
       <form className="card w-full max-w-sm p-6" onSubmit={submit}>
         <div className="text-center">
           <h1>Log in</h1>
@@ -28,6 +32,7 @@ export default function LoginPage() {
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>
+      </div>
     </main>
   );
 }

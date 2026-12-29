@@ -1,5 +1,6 @@
 import { api } from '../../api/client.js';
 import { ErrorText, Field, formValues } from '../../components/ui.jsx';
+import { canManage } from '../../config/constants.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAction } from '../../hooks/useAction.js';
 import { useFetch } from '../../hooks/useFetch.js';
@@ -8,7 +9,8 @@ export default function TaskForm({ onDone }) {
   const { user } = useAuth();
   const { data: users } = useFetch('/users');
   const { busy, error, run } = useAction();
-  const assignees = users?.filter((u) => u.active && ['superadmin', 'admin', 'employee'].includes(u.role)) ?? [];
+  const assignees = users?.filter((u) =>
+    u.active && ['superadmin', 'admin', 'employee'].includes(u.role) && (u.id === user.id || canManage(user, u.role))) ?? [];
 
   const submit = async (e) => {
     e.preventDefault();

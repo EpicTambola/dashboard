@@ -1,30 +1,29 @@
 @import 'tailwindcss';
 
-/* Colours and font live here. */
+/* Black and white theme. Colours and font live here. */
 @theme {
-  --font-sans: 'Manrope', system-ui, sans-serif;
-  --color-cream: #ffffff;
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --color-canvas: #f4f4f5;
   --color-panel: #ffffff;
-  --color-line: #e5e5e5;
-  --color-ink: #000000;
-  --color-muted: #666666;
+  --color-line: #e4e4e7;
+  --color-ink: #09090b;
+  --color-muted: #71717a;
 }
 
 @layer base {
-  body { @apply bg-cream font-sans text-ink antialiased wrap-anywhere; }
-  h1 { @apply text-4xl font-extrabold tracking-tighter; }
-  h2 { @apply text-base font-bold tracking-tight; }
+  body { @apply bg-canvas font-sans text-ink antialiased wrap-anywhere; }
+  h1 { @apply text-2xl font-semibold tracking-tight; }
+  h2 { @apply text-[15px] font-semibold tracking-tight; }
   button, summary { @apply cursor-pointer; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-ink; }
 }
 
 @layer components {
-  .card { @apply flex flex-col gap-3 rounded-2xl border border-line bg-panel p-5; }
-  /* A single surface holding rows, so lists stay calm. */
-  .list { @apply divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel; }
+  .card { @apply flex flex-col gap-3 rounded-2xl bg-panel p-4 shadow-sm ring-1 ring-ink/5; }
+  .list { @apply divide-y divide-line overflow-hidden rounded-2xl bg-panel shadow-sm ring-1 ring-ink/5; }
   .row { @apply flex flex-col gap-3 p-4; }
-  .btn { @apply inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-ink bg-ink px-5 text-sm font-medium text-cream transition hover:opacity-85 disabled:cursor-wait disabled:opacity-50; }
-  .btn-outline { @apply border-line bg-panel text-ink hover:border-ink hover:opacity-100; }
-  .input { @apply min-h-10 w-full rounded-xl border border-line bg-panel px-3.5 py-2 text-base outline-none focus:border-ink sm:text-sm; }
+  .btn { @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-ink bg-ink px-4 text-sm font-medium text-white transition hover:bg-ink/80 disabled:cursor-wait disabled:opacity-50; }
+  .btn-outline { @apply border-line bg-panel text-ink hover:border-ink hover:bg-panel; }
+  .input { @apply min-h-10 w-full rounded-xl border border-line bg-panel px-3 py-2 text-base outline-none transition focus:border-ink sm:text-sm; }
   .label { @apply flex min-w-0 flex-col gap-1.5 text-sm font-medium; }
 }

@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorText } from '../../components/ui.jsx';
 import { pagesFor } from '../../config/pages.js';
@@ -14,31 +14,32 @@ export default function DashboardPage() {
 
   return (
     <>
-      <div>
-        <p className="text-sm text-muted">{today()}</p>
+      <section className="rounded-2xl bg-ink p-5 text-white">
+        <p className="text-xs text-white/60">{today()}</p>
         <h1>Hello, {user.fullName.split(' ')[0]}</h1>
-      </div>
+      </section>
       <ErrorText>{error}</ErrorText>
       {stats && (
-        <section aria-label="Your stats" className="flex flex-wrap gap-px overflow-hidden rounded-lg border border-line bg-line">
+        <section aria-label="Your stats" className="flex flex-wrap gap-2">
           {stats.map((s) => (
-            // Tiles grow to fill the last row, whatever their number.
-            <div key={s.label} className="grow basis-[45%] bg-panel p-4 sm:basis-[30%]">
+            <div key={s.label} className="card grow basis-[45%] gap-0 sm:basis-[30%]">
+              <strong className="text-3xl font-semibold tracking-tight tabular-nums">{s.value}</strong>
               <span className="text-xs text-muted">{s.label}</span>
-              <strong className="block text-2xl font-semibold tabular-nums">{s.value}</strong>
             </div>
           ))}
         </section>
       )}
-      <nav aria-label="Shortcuts" className="list">
+      <nav aria-label="Shortcuts" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {links.map(({ path, label, hint, icon: Icon }) => (
-          <Link key={path} to={path} className="flex items-center gap-3 p-4 hover:bg-cream">
-            <Icon className="size-5 shrink-0" />
-            <span className="min-w-0 flex-1">
+          <Link key={path} to={path} className="card group gap-2 transition hover:ring-ink">
+            <span className="flex items-center justify-between">
+              <Icon className="size-5" />
+              <ArrowUpRight className="size-4 text-muted group-hover:text-ink" />
+            </span>
+            <span>
               <span className="block text-sm font-semibold">{label}</span>
               <span className="block text-xs text-muted">{hint}</span>
             </span>
-            <ChevronRight className="size-4 text-muted" />
           </Link>
         ))}
       </nav>

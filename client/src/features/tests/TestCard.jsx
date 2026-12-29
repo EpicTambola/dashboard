@@ -14,7 +14,7 @@ function Assignments({ test }) {
   return (
     <>
       <AssignForm testId={test._id} assigned={data} onDone={reload} />
-      <AssignmentList assignments={data} testTitle={test.title} onChange={reload} />
+      <AssignmentList assignments={data} onChange={reload} />
     </>
   );
 }

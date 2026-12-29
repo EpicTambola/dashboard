@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { MAX_TEST_DAYS, TEST_TYPES } from '../../config/constants.js';
-import { signDownload } from '../../config/s3.js';
+import { removeObject, signDownload } from '../../config/s3.js';
 import { can } from '../../middleware/auth.js';
 import { body, checkId, objectId } from '../../middleware/validate.js';
 import { addDays, dateString, dayNumber } from '../../utils/dates.js';
 import { HttpError, notFound } from '../../utils/httpError.js';
+import { IMAGE_TYPES } from '../../utils/images.js';
 import { User } from '../users/user.model.js';
+import { sendApprovalEmail } from './approval.js';
 import { removeAssignments } from './cleanup.js';
 import { Assignment, Submission, Test } from './test.models.js';
 import { buildTimeline, phase } from './timeline.js';
@@ -91,7 +93,7 @@ async function findSubmission(id) {
   return submission;
 }
 
-/** For testers who sent screenshots another way, or whose upload failed. */
+/** For testers who sent the video another way, or whose upload failed. */
 testAdminRoutes.post('/assignments/:id/days/:day', async (req, res) => {
   const assignment = await Assignment.findById(req.params.id).populate('test');
   if (!assignment?.test) throw notFound('Assignment');
@@ -101,14 +103,15 @@ testAdminRoutes.post('/assignments/:id/days/:day', async (req, res) => {
   if (!Number.isInteger(day) || day < 1 || day > lastDay) throw new HttpError(400, 'That day cannot be marked yet');
 
   // The unique index rejects a day that is already submitted.
-  await Submission.create({
+  const submission = await Submission.create({
     assignment: assignment._id,
     tester: assignment.tester,
     day,
     date: addDays(assignment.startDate, day - 1),
     markedByAdmin: req.user._id,
+    approvedBy: req.user._id,
   });
-  res.status(204).end();
+  res.status(201).json({ emailSent: await sendApprovalEmail(submission) });
 });
 
 /** Undoes a mark made by mistake. Real tester submissions cannot be removed here. */
@@ -119,21 +122,28 @@ testAdminRoutes.delete('/submissions/:id/mark', async (req, res) => {
   res.status(204).end();
 });
 
-testAdminRoutes.get('/submissions/:id/images', async (req, res) => {
-  const { images } = await findSubmission(req.params.id);
-  res.json(await Promise.all(images.map((key) => signDownload(key))));
-});
-
+/** Approving a day deletes its screenshots and emails the tester. */
 testAdminRoutes.post('/submissions/:id/approve', async (req, res) => {
   const submission = await findSubmission(req.params.id);
+  if (submission.approvedBy) throw new HttpError(409, 'This day is already approved');
+
+  // Delete first: if storage fails nothing is marked, and approving again is safe.
+  for (const image of submission.images) await removeObject(image.key);
+  submission.images = [];
   submission.approvedBy = req.user._id;
   await submission.save();
-  res.status(204).end();
+  res.json({ emailSent: await sendApprovalEmail(submission) });
 });
 
-testAdminRoutes.delete('/submissions/:id/approve', async (req, res) => {
-  const submission = await findSubmission(req.params.id);
-  submission.approvedBy = undefined;
-  await submission.save();
-  res.status(204).end();
+testAdminRoutes.get('/submissions/:id/images', async (req, res) => {
+  const { images, day, tester } = await findSubmission(req.params.id);
+  res.json(await Promise.all(images.map(async ({ key, contentType }, i) => {
+    const name = `day${day}-${tester}-${i + 1}.${IMAGE_TYPES[contentType]}`;
+    const type = { ResponseContentType: contentType };
+    return {
+      name,
+      view: await signDownload(key, type),
+      download: await signDownload(key, { ...type, ResponseContentDisposition: `attachment; filename="${name}"` }),
+    };
+  })));
 });
