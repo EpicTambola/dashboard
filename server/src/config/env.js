@@ -4,6 +4,7 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(4000),
   APP_ORIGIN: z.url(),
+  CORS_ORIGIN: z.string().default(''),
   MONGO_URI: z.string().min(1),
   SESSION_SECRET: z.string().min(32, 'must be at least 32 characters'),
   APP_TIMEZONE: z.string().default('Asia/Kolkata'),
