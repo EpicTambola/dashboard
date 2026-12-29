@@ -7,6 +7,7 @@ async function request(method, url, body) {
       ...(body && { 'Content-Type': 'application/json' }),
     },
     body: body && JSON.stringify(body),
+    credentials: 'include',
   });
 
   const data = res.status === 204 ? null : await res.json().catch(() => null);
