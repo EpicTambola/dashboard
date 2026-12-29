@@ -1,5 +1,6 @@
 async function request(method, url, body) {
-  const res = await fetch(`/api${url}`, {
+  // const res = await fetch(`/api${url}`, {
+  const res = await fetch(`https://internal.epictambola.com/api${url}`, {
     method,
     headers: {
       'X-Requested-With': 'portal',

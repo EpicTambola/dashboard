@@ -1,4 +1,4 @@
 { "rewrites": [
-  { "source": "/api/:path*", "destination": "https://YOUR-APP.onrender.com/api/:path*" },
+  { "source": "/api/:path*", "destination": "https://internal.epictambola.com/api/:path*" },
   { "source": "/(.*)", "destination": "/index.html" }
 ] }
