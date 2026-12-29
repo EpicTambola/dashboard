@@ -3,8 +3,14 @@ import MongoStore from 'connect-mongo';
 import mongoose from 'mongoose';
 import { env, isProd } from './env.js';
 
-export const SESSION_COOKIE = isProd ? '__Host-sid' : 'sid';
-export const cookieOptions = { httpOnly: true, secure: isProd, sameSite: 'lax', path: '/' };
+export const SESSION_COOKIE = isProd ? 'sid' : 'sid_dev';
+export const cookieOptions = {
+  httpOnly: true,
+  secure: isProd,
+  sameSite: isProd ? 'none' : 'lax',
+  domain: isProd ? '.epictambola.com' : undefined,
+  path: '/',
+};
 
 const MAX_AGE_MS = 8 * 60 * 60_000;
 
